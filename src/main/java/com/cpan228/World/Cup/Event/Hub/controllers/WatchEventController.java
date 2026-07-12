@@ -9,6 +9,8 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import jakarta.validation.Valid;
+import org.springframework.validation.BindingResult;
 
 @Controller
 public class WatchEventController {
@@ -30,15 +32,26 @@ public class WatchEventController {
         return "create-event";
     }
 
-    @PostMapping("/create-event")
-    public String createEvent(@ModelAttribute("watchEvent") WatchEvent watchEvent) {
-        if (watchEvent.getMatch() != null && watchEvent.getMatch().getId() != null) {
-            Match match = matchService.getMatchById(watchEvent.getMatch().getId());
-            watchEvent.setMatch(match);
-        }
-        watchEventService.addWatchEvent(watchEvent);
-        return "redirect:/events";
+   @PostMapping("/create-event")
+public String createEvent(
+        @Valid @ModelAttribute("watchEvent") WatchEvent watchEvent,
+        BindingResult bindingResult,
+        Model model) {
+
+    if (bindingResult.hasErrors()) {
+        model.addAttribute("matches", matchService.getMatchList());
+        return "create-event";
     }
+
+    if (watchEvent.getMatch() != null && watchEvent.getMatch().getId() != null) {
+        Match match = matchService.getMatchById(watchEvent.getMatch().getId());
+        watchEvent.setMatch(match);
+    }
+
+    watchEventService.addWatchEvent(watchEvent);
+
+    return "redirect:/events";
+}
 
     @GetMapping("/events")
     public String displayEvents(Model model) {
